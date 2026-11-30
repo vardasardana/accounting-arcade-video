@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>The Accounting Arcade – Launch Video</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #0b0d10;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    #player {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #0b0d10;
+      display: block;
+    }
+    #sound-gate {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(11, 13, 16, 0.45);
+      z-index: 2;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+    }
+    #sound-gate.visible { display: flex; }
+    #sound-gate span {
+      background: #f4f1ea;
+      color: #0b0d10;
+      font-size: clamp(1.4rem, 4vw, 2.4rem);
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      padding: 1.1rem 2.2rem;
+      border-radius: 999px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+    }
+    #sound-gate:focus-visible span {
+      outline: 3px solid #f4c430;
+      outline-offset: 6px;
+    }
+  </style>
+</head>
+<body>
+  <video
+    id="player"
+    controls
+    autoplay
+    playsinline
+    webkit-playsinline
+    preload="auto"
+    src="accounting_arcade_launch_final.mp4"
+  ></video>
+  <button id="sound-gate" type="button" aria-label="Tap for sound">
+    <span>Tap for sound</span>
+  </button>
+  <script>
+    (function () {
+      var video = document.getElementById("player");
+      var gate = document.getElementById("sound-gate");
+
+      function hideGate() {
+        gate.classList.remove("visible");
+      }
+
+      function showGate() {
+        gate.classList.add("visible");
+      }
+
+      function hasSound() {
+        return !video.muted && video.volume > 0;
+      }
+
+      async function tryPlayWithSound() {
+        video.muted = false;
+        if (video.volume === 0) video.volume = 1;
+        try {
+          await video.play();
+          if (hasSound()) {
+            hideGate();
+            return;
+          }
+        } catch (e) {
+          /* Autoplay with sound is blocked. Fall through to muted playback. */
+        }
+        video.muted = true;
+        try {
+          await video.play();
+        } catch (e2) {
+          /* Even muted autoplay failed; the same button will start playback. */
+        }
+        showGate();
+      }
+
+      async function unmuteAndContinue() {
+        video.muted = false;
+        if (video.volume === 0) video.volume = 1;
+        try {
+          await video.play();
+        } catch (e) {
+          /* If a gesture is still required, controls remain available. */
+        }
+        if (hasSound()) hideGate();
+      }
+
+      gate.addEventListener("click", function (event) {
+        event.preventDefault();
+        unmuteAndContinue();
+      });
+
+      video.addEventListener("volumechange", function () {
+        if (hasSound()) hideGate();
+      });
+
+      if (video.readyState >= 2) {
+        tryPlayWithSound();
+      } else {
+        video.addEventListener("loadeddata", tryPlayWithSound, { once: true });
+        tryPlayWithSound();
+      }
+    })();
+  </script>
+</body>
+</html>
